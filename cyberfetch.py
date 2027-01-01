@@ -131,5 +131,25 @@ def main():
     print(f"\n  {DIM}// stay faceless. {time.strftime('%H:%M')} Tehran{RESET}\n")
 
 
+def free_cache():
+    """Drop caches we are allowed to drop and report RAM before/after."""
+    used_before, total = memory()
+    # clear Termux/apt package caches and python bytecode caches
+    run("apt-get clean 2>/dev/null; rm -rf ~/.cache/pip ~/.cache/* 2>/dev/null")
+    run("find ~ -name __pycache__ -type d -exec rm -rf {} + 2>/dev/null")
+    # ask the kernel to drop page cache (works when permitted)
+    run("sync; echo 3 > /proc/sys/vm/drop_caches 2>/dev/null")
+    used_after, _ = memory()
+    print(f"{PINK}{BOLD}  CACHE PURGED{RESET}")
+    if total:
+        print(f"  {CYAN}RAM{RESET} {used_before:.1f} GB -> {used_after:.1f} GB "
+              f"{DIM}(of {total:.1f} GB){RESET}")
+    print(f"  {DIM}// android refills cache on purpose; this is a reset, not a boost.{RESET}\n")
+
+
 if __name__ == "__main__":
-    main()
+    if "--free" in sys.argv:
+        free_cache()
+    else:
+        main()
+
